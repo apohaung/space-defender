@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Classic Space Invaders / Space Defender Retro Arcade Game built with HTML5 Canvas, CSS3, Vanilla JS and Web Audio API.">
+  <title>SPACE DEFENDER - 8-Bit Retro Space Invaders</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 旋轉螢幕提示（直向時顯示） -->
+  <div id="orientation-hint" class="orientation-hint" aria-live="polite">
+    <div class="hint-content">
+      <span class="rotate-icon">↻</span>
+      <p class="hint-text">Rotate your device<br><small>Best played in landscape mode</small></p>
+    </div>
+  </div>
+
+  <!-- 遊戲主容器 -->
+  <main id="game-wrapper" class="game-wrapper">
+    <!-- 頂部 HUD 與控制列 -->
+    <header class="game-hud" aria-label="Game HUD">
+      <div class="hud-item score-box">
+        <span class="hud-label">SCORE</span>
+        <span id="score-display" class="hud-value">000000</span>
+      </div>
+      <div class="hud-item high-score-box">
+        <span class="hud-label">HI-SCORE</span>
+        <span id="high-score-display" class="hud-value">000000</span>
+      </div>
+      <div class="hud-item level-box">
+        <span class="hud-label">LEVEL</span>
+        <span id="level-display" class="hud-value">01</span>
+      </div>
+      <div class="hud-item lives-box">
+        <span class="hud-label">LIVES</span>
+        <span id="lives-display" class="hud-value lives-hearts">♥♥♥</span>
+      </div>
+      <div class="hud-buttons">
+        <button id="btn-toggle-touch" class="hud-btn desktop-only" aria-label="Toggle Virtual Controls" title="Toggle Touch Controls">📱 Controls</button>
+        <button id="btn-sound" class="hud-btn" aria-label="Toggle Sound" title="Sound Mute/Unmute">🔊</button>
+        <button id="btn-pause" class="hud-btn" aria-label="Pause Game" title="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <!-- 遊戲畫布容器 -->
+    <div id="canvas-container" class="canvas-container">
+      <canvas id="game-canvas" width="960" height="600" aria-label="Space Invaders Game Viewport"></canvas>
+
+      <!-- 開始畫面 (Start Menu Overlay) -->
+      <div id="overlay-menu" class="game-overlay active">
+        <div class="overlay-card">
+          <h1 class="game-title">SPACE DEFENDER</h1>
+          <p class="game-subtitle">RETRO ARCADE 8-BIT INVASION</p>
+
+          <div class="enemy-points-table">
+            <div class="point-row"><span class="alien-icon-sample alien-top"></span><span class="point-val">= 40 PTS</span></div>
+            <div class="point-row"><span class="alien-icon-sample alien-upper"></span><span class="point-val">= 30 PTS</span></div>
+            <div class="point-row"><span class="alien-icon-sample alien-lower"></span><span class="point-val">= 20 PTS</span></div>
+            <div class="point-row"><span class="alien-icon-sample alien-bottom"></span><span class="point-val">= 10 PTS</span></div>
+          </div>
+
+          <div class="instructions desktop-guide">
+            <p><strong>[ CONTROLS ]</strong></p>
+            <p>← ↑ ↓ → : MOVE</p>
+            <p>SPACE : FIRE (HOLD FOR AUTO-FIRE)</p>
+            <p>P : PAUSE &nbsp;|&nbsp; R : RESTART</p>
+            <button id="btn-desktop-start" class="arcade-btn primary-btn blink-text">PRESS SPACE TO START</button>
+          </div>
+
+          <div class="instructions mobile-guide">
+            <p><strong>[ TOUCH CONTROLS ]</strong></p>
+            <p>Use left D-Pad to move</p>
+            <p>Tap or hold FIRE to shoot</p>
+            <button id="btn-mobile-start" class="arcade-btn primary-btn">START GAME</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 暫停畫面 (Pause Overlay) -->
+      <div id="overlay-pause" class="game-overlay hidden">
+        <div class="overlay-card compact">
+          <h2 class="overlay-title">PAUSED</h2>
+          <p class="overlay-desc">Game is suspended</p>
+          <button id="btn-resume" class="arcade-btn primary-btn">RESUME</button>
+          <button id="btn-restart-pause" class="arcade-btn danger-btn">RESTART</button>
+        </div>
+      </div>
+
+      <!-- 過關提示畫面 (Level Clear Overlay) -->
+      <div id="overlay-level-clear" class="game-overlay hidden">
+        <div class="overlay-card compact">
+          <h2 class="overlay-title gold-text">LEVEL CLEAR!</h2>
+          <p class="overlay-desc" id="level-clear-msg">PREPARING NEXT WAVE...</p>
+        </div>
+      </div>
+
+      <!-- 遊戲結束畫面 (Game Over Overlay) -->
+      <div id="overlay-game-over" class="game-overlay hidden">
+        <div class="overlay-card">
+          <h2 class="overlay-title red-text">GAME OVER</h2>
+          <div class="game-over-stats">
+            <p>FINAL SCORE: <span id="final-score" class="highlight-val">000000</span></p>
+            <p>HIGH SCORE: <span id="final-high-score" class="highlight-val">000000</span></p>
+            <p>WAVE REACHED: <span id="final-level" class="highlight-val">01</span></p>
+          </div>
+          <div class="desktop-guide">
+            <p class="blink-text">PRESS R TO RESTART</p>
+          </div>
+          <button id="btn-restart" class="arcade-btn primary-btn">RESTART GAME</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 行動裝置 / 平板虛擬控制器 (Touch Controls) -->
+    <div id="touch-controls" class="touch-controls" aria-label="Touch Controls">
+      <!-- 左側 D-Pad -->
+      <div class="dpad-container" aria-label="Directional Controls">
+        <button id="touch-up" class="touch-btn dpad-btn dpad-up" aria-label="Move Up" data-key="ArrowUp">▲</button>
+        <div class="dpad-middle-row">
+          <button id="touch-left" class="touch-btn dpad-btn dpad-left" aria-label="Move Left" data-key="ArrowLeft">◀</button>
+          <div class="dpad-center-spacer"></div>
+          <button id="touch-right" class="touch-btn dpad-btn dpad-right" aria-label="Move Right" data-key="ArrowRight">▶</button>
+        </div>
+        <button id="touch-down" class="touch-btn dpad-btn dpad-down" aria-label="Move Down" data-key="ArrowDown">▼</button>
+      </div>
+
+      <!-- 右側 FIRE 按鈕 -->
+      <div class="action-container" aria-label="Action Controls">
+        <button id="touch-fire" class="touch-btn fire-btn" aria-label="Fire Weapon" data-key="Space">FIRE</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
